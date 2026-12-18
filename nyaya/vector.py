@@ -47,10 +47,17 @@ class VectorStore:
         self.conn = psycopg.connect(dsn, autocommit=True)
         register_vector(self.conn)
         # Higher ef_search = better HNSW recall at some latency cost.
+        self.ef_search = 200
         self.conn.execute("SET hnsw.ef_search = 200")
 
     def search(self, query: str, k: int = 100, candidates: int = 300) -> list[tuple[str, float]]:
         """Top-k (judgment_id, cosine similarity of best passage)."""
+        candidates = max(candidates, 3 * k)  # several passages per judgment
+        # HNSW returns at most ef_search rows, so widen it for deep searches.
+        ef = min(1000, max(200, candidates))
+        if ef != self.ef_search:
+            self.conn.execute(f"SET hnsw.ef_search = {ef}")
+            self.ef_search = ef
         q = embed([query])[0]
         rows = self.conn.execute(
             "SELECT judgment_id, 1 - (embedding <=> %s) AS sim FROM judgment_chunks "

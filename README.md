@@ -85,7 +85,9 @@ python eval/evaluate.py                # NDCG@10, Recall@10 and latency per mode
 ```
 
 `eval/evaluate.py` reports NDCG@10, Recall@10 and p50/p95 latency for BM25, vector and hybrid retrieval on any
-query set in the `queries.jsonl` / `qrels.tsv` (TREC-style `qid  doc_id  grade`) format.
+query set in the `queries.jsonl` / `qrels.tsv` (TREC-style `qid  doc_id  grade`) format. With
+`--condensed` it applies condensed-list evaluation for incomplete labels: every mode ranks the full corpus to
+the same depth, then documents that were never judged (`eval/judged.txt`) are dropped before scoring.
 
 `eval/build_queries.py` builds a 100-query set from the editorial **List of Keywords** printed in recent
 Supreme Court Reports: each sampled keyword phrase (e.g. *pendente lite interest*, *territorial jurisdiction*)

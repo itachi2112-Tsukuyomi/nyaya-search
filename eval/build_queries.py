@@ -9,7 +9,9 @@ query just by containing its own label.
 
 These are silver labels: judgments without an editorial keyword list (most
 older ones) are never labelled relevant, so absolute scores are pessimistic;
-comparisons between methods on the same labels are what matter.
+comparisons between methods on the same labels are what matter. The ids of
+judged judgments (those with a keyword list) are written to eval/judged.txt
+for condensed-list evaluation (see eval/evaluate.py --condensed).
 
     python eval/build_queries.py --n 100
 """
@@ -36,8 +38,12 @@ def main():
     args = ap.parse_args()
 
     tagged: dict[str, set[str]] = defaultdict(set)
+    judged: list[str] = []
     for doc in iter_judgments("data/raw", args.limit):
-        for kw in keywords(doc["text"]):
+        kws = keywords(doc["text"])
+        if kws:
+            judged.append(doc["id"])  # has an editorial keyword list: judged for every query
+        for kw in kws:
             if 2 <= len(kw.split()) <= 6 and kw.replace(" ", "").isalpha():
                 tagged[kw].add(doc["id"])
     candidates = sorted(k for k, docs in tagged.items() if args.min_docs <= len(docs) <= args.max_docs)
@@ -50,8 +56,10 @@ def main():
             q.write(json.dumps({"qid": qid, "query": kw}) + "\n")
             for doc_id in sorted(tagged[kw]):
                 r.write(f"{qid}\t{doc_id}\t1\n")
+    (out / "judged.txt").write_text("\n".join(sorted(judged)) + "\n")
     n_rel = sum(len(tagged[k]) for k in chosen)
-    print(f"{len(candidates)} candidate keywords; wrote {len(chosen)} queries with {n_rel} relevance labels")
+    print(f"{len(candidates)} candidate keywords; wrote {len(chosen)} queries with {n_rel} relevance labels; "
+          f"{len(judged)} judged judgments")
 
 
 if __name__ == "__main__":
